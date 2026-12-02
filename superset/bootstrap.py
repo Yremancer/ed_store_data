@@ -1,9 +1,10 @@
 from exceptions import AdminCreationError
-from superset import db
 from superset.app import create_app
 from superset.extensions import appbuilder
 from superset.utils.database import get_or_create_db
 from superset_config import settings
+
+from superset import db
 
 
 def main() -> None:

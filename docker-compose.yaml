@@ -68,6 +68,24 @@ services:
       retries: 6
       start_period: 90s
 
+  jupyter:
+    build: ./jupyter
+    ports:
+      - "127.0.0.1:8888:8888"
+    env_file:
+      - .env
+    volumes:
+      - ./jupyter/notebooks:/home/jupyter/notebooks
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8888/login', timeout=2).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
 volumes:
   clickhouse_data:
   superset_postgres_data:
