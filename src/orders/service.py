@@ -12,6 +12,7 @@ from src.orders.generator import generate_orders
 from src.orders.models import OrderItem
 from src.orders.repository import OrderWriter
 from src.products.models import Product
+from src.retry import RetryPolicy
 from src.users.models import User
 from src.utils import utc_now
 
@@ -35,6 +36,7 @@ class OrderGenerationService:
         users: list[User],
         products: list[Product],
         repository: OrderWriter,
+        retry: RetryPolicy,
         stop_event: threading.Event,
         clock: Clock = utc_now,
     ) -> None:
@@ -42,6 +44,7 @@ class OrderGenerationService:
         self._users = users
         self._products = products
         self._repository = repository
+        self._retry = retry
         self._stop_event = stop_event
         self._clock = clock
         self._order_rng = Random(settings.GENERATOR_SEED)
@@ -81,7 +84,9 @@ class OrderGenerationService:
                 rng=self._order_rng,
                 now=now,
             )
-            self._repository.add_many(items)
+            self._retry.execute(
+                "insert orders", lambda: self._repository.add_many(items)
+            )
 
         logger.info(
             "generated %d orders (%d items; expected %.2f)",

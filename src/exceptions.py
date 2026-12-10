@@ -1,0 +1,2 @@
+class RetryInterruptedError(RuntimeError):
+    pass
