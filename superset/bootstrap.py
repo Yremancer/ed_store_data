@@ -1,10 +1,41 @@
-from exceptions import AdminCreationError
+from pathlib import Path
+from zipfile import ZipFile
+
+import yaml
 from superset.app import create_app
 from superset.extensions import appbuilder
+from superset.utils.core import override_user
 from superset.utils.database import get_or_create_db
 from superset_config import settings
 
+from exceptions import AdminCreationError
 from superset import db
+
+
+def import_sales_dashboard(database_uuid: str) -> None:
+    from superset.commands.dashboard.importers.v1 import ImportDashboardsCommand
+    from superset.commands.importers.v1.utils import get_contents_from_bundle
+    from superset.models.dashboard import Dashboard
+
+    if db.session.query(Dashboard.id).filter_by(slug="jewelry-sales").first():
+        return
+
+    with ZipFile(Path(__file__).with_name("jewelry-sales.zip")) as bundle:
+        contents = get_contents_from_bundle(bundle)
+
+    for name, content in contents.items():
+        if name.startswith("databases/"):
+            config = yaml.safe_load(content)
+            config["uuid"] = database_uuid
+        elif name.startswith("datasets/"):
+            config = yaml.safe_load(content)
+            config["database_uuid"] = database_uuid
+            config["schema"] = settings.CLICKHOUSE_DB
+        else:
+            continue
+        contents[name] = yaml.safe_dump(config, allow_unicode=True)
+
+    ImportDashboardsCommand(contents).run()
 
 
 def main() -> None:
@@ -14,7 +45,8 @@ def main() -> None:
     with app.app_context():
         security = appbuilder.sm
         username = settings.SUPERSET_ADMIN_USER
-        if security.find_user(username=username) is None:
+        admin = security.find_user(username=username)
+        if admin is None:
             admin = security.add_user(
                 username=username,
                 first_name=settings.SUPERSET_ADMIN_FIRST_NAME,
@@ -31,6 +63,9 @@ def main() -> None:
         connection = get_or_create_db("ClickHouse", clickhouse_uri)
         connection.expose_in_sqllab = True
         db.session.commit()
+
+        with override_user(admin):
+            import_sales_dashboard(str(connection.uuid))
 
 
 if __name__ == "__main__":

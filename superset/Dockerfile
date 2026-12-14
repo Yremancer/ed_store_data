@@ -6,7 +6,7 @@ RUN uv pip install --python /app/.venv/bin/python \
     "psycopg2-binary==2.9.11" \
     "pydantic-settings==2.14.2"
 
-COPY entrypoint.sh bootstrap.py exceptions.py superset_config.py /app/ed-store/
+COPY entrypoint.sh bootstrap.py exceptions.py superset_config.py jewelry-sales.zip /app/ed-store/
 
 ENV PYTHONPATH="/app/ed-store:/app/pythonpath" \
     SUPERSET_CONFIG_PATH="/app/ed-store/superset_config.py"
