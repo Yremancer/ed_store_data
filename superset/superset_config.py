@@ -15,6 +15,14 @@ class SupersetSettings(BaseSettings):
     POSTGRES_PASSWORD: SecretStr = Field(min_length=1)
     POSTGRES_USER: str = "postgres"
     POSTGRES_DB: str | None = None
+    POSTGRES_HOST: str = Field(default="superset-postgres", min_length=1)
+    POSTGRES_PORT: int = Field(default=5432, ge=1, le=65535)
+    SUPERSET_CACHE_REDIS_URL: str = Field(
+        default="redis://superset-redis:6379/0",
+        min_length=1,
+    )
+    SUPERSET_CACHE_KEY_PREFIX: str = "ed_store_charts:"
+    SUPERSET_CACHE_DEFAULT_TIMEOUT: int = Field(default=15, gt=0)
     CLICKHOUSE_HOST: str = Field(min_length=1)
     CLICKHOUSE_PORT: int = Field(ge=1, le=65535)
     CLICKHOUSE_DB: str = Field(min_length=1)
@@ -27,8 +35,8 @@ class SupersetSettings(BaseSettings):
             "postgresql+psycopg2",
             username=self.POSTGRES_USER,
             password=self.POSTGRES_PASSWORD.get_secret_value(),
-            host="superset-postgres",
-            port=5432,
+            host=self.POSTGRES_HOST,
+            port=self.POSTGRES_PORT,
             database=self.POSTGRES_DB or self.POSTGRES_USER,
         )
 
@@ -51,7 +59,7 @@ SQLALCHEMY_DATABASE_URI = settings.postgres_url.render_as_string(hide_password=F
 
 DATA_CACHE_CONFIG = {
     "CACHE_TYPE": "RedisCache",
-    "CACHE_REDIS_URL": "redis://superset-redis:6379/0",
-    "CACHE_KEY_PREFIX": "ed_store_charts:",
-    "CACHE_DEFAULT_TIMEOUT": 15,
+    "CACHE_REDIS_URL": settings.SUPERSET_CACHE_REDIS_URL,
+    "CACHE_KEY_PREFIX": settings.SUPERSET_CACHE_KEY_PREFIX,
+    "CACHE_DEFAULT_TIMEOUT": settings.SUPERSET_CACHE_DEFAULT_TIMEOUT,
 }
